@@ -1,0 +1,113 @@
+rules_version = '2';
+
+// Smart Board Academy — who can read and write what.
+// Deploy with:  npx firebase-tools deploy --only firestore:rules
+// (or paste this file into Firebase console > Firestore Database > Rules > Publish).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function staffPath() { return /databases/$(database)/documents/staff/$(request.auth.uid); }
+    function isStaff() { return signedIn() && exists(staffPath()); }
+    // Admins are set by hand in the Firebase console (staff/{uid} with admin: true).
+    function isAdmin() { return isStaff() && get(staffPath()).data.get('admin', false) == true; }
+    // Teachers are approved by an admin inside the site (staff/{uid} with teacher: true).
+    function isTeacher() {
+      return isStaff() && (get(staffPath()).data.get('teacher', false) == true
+                        || get(staffPath()).data.get('admin', false) == true);
+    }
+    function paid() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/access/$(request.auth.uid))
+        && get(/databases/$(database)/documents/access/$(request.auth.uid)).data.status == 'approved';
+    }
+    function paper(pid) { return get(/databases/$(database)/documents/papers/$(pid)); }
+
+    // ---------- people ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow create: if signedIn() && me() == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.role in ['student', 'parent', 'teacher']
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow update: if signedIn() && me() == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.created == resource.data.created
+        && request.resource.data.role in ['student', 'parent', 'teacher'];
+      allow delete: if isAdmin();
+    }
+
+    match /staff/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // ---------- payments ----------
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /payreq/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow create, update: if signedIn() && me() == uid && request.resource.data.uid == uid
+        && request.resource.data.txn is string && request.resource.data.txn.size() <= 40;
+      allow delete: if isAdmin();
+    }
+    match /access/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // ---------- lecture / material links ----------
+    // linkMeta: public list of which topics have a link (no URL).
+    match /linkMeta/{key} {
+      allow read: if true;
+      allow write: if isTeacher();
+    }
+    // links: the URL. Paid lectures (locked) only reach paid members and teachers.
+    match /links/{key} {
+      allow read: if resource.data.locked == false || isTeacher() || paid();
+      allow create, update: if isTeacher()
+        && request.resource.data.url is string && request.resource.data.locked is bool;
+      allow delete: if isTeacher();
+    }
+
+    // ---------- question papers ----------
+    // papers: questions WITHOUT answers. Any signed-in student with the link can read.
+    match /papers/{pid} {
+      allow read: if signedIn();
+      allow create: if isTeacher() && request.resource.data.owner == me();
+      allow update: if isTeacher() && (resource.data.owner == me() || isAdmin())
+        && request.resource.data.owner == resource.data.owner;
+      allow delete: if isTeacher() && (resource.data.owner == me() || isAdmin());
+    }
+    // paperKeys: the answer key. Only the paper owner and admins, until results are published.
+    match /paperKeys/{pid} {
+      allow read: if signedIn() && (resource.data.owner == me() || isAdmin() || paper(pid).data.published == true);
+      allow create: if isTeacher() && (request.resource.data.owner == me() || isAdmin());
+      allow update, delete: if isTeacher() && (resource.data.owner == me() || isAdmin());
+    }
+
+    // attempts/{pid}_{uid}: written once by the student, scored by the paper owner.
+    match /attempts/{aid} {
+      allow read: if signedIn() && (resource.data.uid == me() || resource.data.owner == me() || isAdmin());
+      allow create: if signedIn()
+        && aid == request.resource.data.pid + '_' + me()
+        && request.resource.data.uid == me()
+        && paper(request.resource.data.pid).data.owner == request.resource.data.owner
+        && paper(request.resource.data.pid).data.published == false
+        && !request.resource.data.keys().hasAny(['scored', 'score', 'max', 'right', 'wrong', 'skip', 'bySec']);
+      allow update: if ((isTeacher() && resource.data.owner == me()) || isAdmin())
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['scored', 'score', 'max', 'right', 'wrong', 'skip', 'bySec']);
+      allow delete: if isAdmin();
+    }
+
+    // results/{pid}: published rank list, readable by signed-in users (students, parents).
+    match /results/{pid} {
+      allow read: if signedIn();
+      allow write: if isTeacher() && (paper(pid).data.owner == me() || isAdmin());
+    }
+  }
+}
