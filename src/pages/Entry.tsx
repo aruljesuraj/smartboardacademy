@@ -1,3 +1,4 @@
+import logo from '../assets/logo.png';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ICON, nTopics, SUB, SUBJECT_KEYS, TOTAL_LESSONS, TOTAL_TOPICS, type ClassNo, type SubjectKey } from '../lib/content';
@@ -66,7 +67,7 @@ export default function Entry() {
             )}
           </div>
         </div>
-        <Link className="elogo" to="/"><img src="./logo.png" alt="Smart Board Academy for NEET and JEE" width={156} height={92} /></Link>
+        <Link className="elogo" to="/"><img src={logo} alt="Smart Board Academy for NEET and JEE" width={156} height={92} /></Link>
         <div className="eright">
           {s.profile ? (
             <Link className="ebtn" to={HOMEOF[s.profile.role] || '/lectures'}>Open my dashboard</Link>
@@ -127,7 +128,7 @@ export default function Entry() {
         </div>
       </div></section>
       <footer className="efoot"><div className="in">
-        <div><img src="./logo.png" alt="Smart Board Academy for NEET and JEE" width={143} height={84} /><p>Lectures, study materials, mind maps and NTA-style tests for NEET and JEE aspirants.</p></div>
+        <div><img src={logo} alt="Smart Board Academy for NEET and JEE" width={143} height={84} /><p>Lectures, study materials, mind maps and NTA-style tests for NEET and JEE aspirants.</p></div>
         <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: FOOTCOLS }} />
       </div><div className="cp"><span>© Smart Board Academy</span><span>Academy for NEET and JEE</span></div></footer>
     </div>
