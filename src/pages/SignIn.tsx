@@ -1,3 +1,4 @@
+import logo from '../assets/logo.png';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import {
@@ -111,7 +112,7 @@ export default function SignIn() {
 
   return (
     <div id="auth"><div className="aw">
-      <Link className="alogo" to="/"><img src="./logo.png" alt="Smart Board Academy for NEET and JEE — home" width={203} height={120} /></Link>
+      <Link className="alogo" to="/"><img src={logo} alt="Smart Board Academy for NEET and JEE — home" width={203} height={120} /></Link>
       <div className="acard">
         <div className="astep" aria-hidden="true">{[1, 2, 3, 4].map((k) => <i key={k} className={k <= n ? 'on' : ''} />)}</div>
 

@@ -1,3 +1,4 @@
+import logo from './assets/logo.png';
 import { useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { firebaseConfigured } from './lib/firebase';
@@ -51,7 +52,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="side">
-        <Link className="logo" to="/"><img src="./logo.png" alt="Smart Board Academy for NEET and JEE" width={298} height={176} /></Link>
+        <Link className="logo" to="/"><img src={logo} alt="Smart Board Academy for NEET and JEE" width={298} height={176} /></Link>
         <nav className="tabs">
           <NavLink to="/" className="homeb" end><Html html={NAVICON.home} />Home</NavLink>
           <span className="grp">Learn</span>
